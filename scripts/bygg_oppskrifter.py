@@ -107,6 +107,7 @@ def enkel_til_markdown(tekst):
     becomes a subheading ("Mandelbunn:"), runs of short lines become a list, long lines stay text.
     """
     ut, liste = [], []
+    seksjon = ""  # current section, so prose under the ingredients can get its own heading
 
     def tom_liste():
         if liste:
@@ -119,6 +120,7 @@ def enkel_til_markdown(tekst):
             tom_liste()
         elif ren.lower() in SEKSJONER:
             tom_liste()
+            seksjon = ren.lower()
             ut.append(f"## {ren}")
         elif linje.endswith(":") and len(linje) <= 40:
             tom_liste()
@@ -127,6 +129,9 @@ def enkel_til_markdown(tekst):
             liste.append(linje)
         else:
             tom_liste()
+            if seksjon in ("ingredienser", "ingrediens", "du trenger"):
+                seksjon = "slik gjør du"
+                ut.append("## Slik gjør du")
             ut.append(linje)
     tom_liste()
     return "\n\n".join(ut)
@@ -195,19 +200,28 @@ def bygg_en(mappe, ut_dir, base_url):
         tekst = enkel_til_markdown(tekst)
     kropp = del_i_seksjoner(markdown.markdown(tekst, extensions=["sane_lists"]))
 
-    topp = f'<a class="toppbilde" href="{bilder[0]}.jpg"><img src="{bilder[0]}.jpg" alt="{e(tittel)}"></a>' if bilder else ""
+    topp = f'<a class="toppbilde" href="{bilder[0]}.jpg"><img src="{bilder[0]}-liten.jpg" alt="{e(tittel)}"></a>' if bilder else ""
     galleri = ""
     if len(bilder) > 1:
         galleri = '<h2>Bilder</h2><div class="galleri">' + "".join(
             f'<a href="{b}.jpg"><img src="{b}-liten.jpg" alt="{e(tittel)}" loading="lazy"></a>' for b in bilder[1:]) + "</div>"
+    # Ingredients beside the steps only when there is something to put beside them
+    seksjoner = re.findall(r'class="del del-([a-z0-9-]+)"', kropp)
+    har_ingr = any(x in ("ingredienser", "du-trenger") for x in seksjoner)
+    har_annet = any(x not in ("ingredienser", "du-trenger", "versjoner") for x in seksjoner)
+    to_kol = " to-kolonner" if har_ingr and har_annet else ""
     piller = "".join(f"<li>{f}</li>" for f in fakta)
-    innhold = f"""<main class="wrap bred">
+    innhold = f"""<main class="wrap{' bred' if to_kol else ''}">
   <header><a class="brand" href="../">← Alle oppskrifter</a><a class="knapp" href="kort.html">QR-kort</a></header>
   <article class="oppskrift">
-    {topp}
-    <h1>{e(tittel)}</h1>
-    {f'<ul class="fakta">{piller}</ul>' if piller else ""}
-    <div class="tekst">{kropp}</div>
+    <div class="topp{' med-bilde' if bilder else ''}">
+      <div>
+        <h1>{e(tittel)}</h1>
+        {f'<ul class="fakta">{piller}</ul>' if piller else ""}
+      </div>
+      {topp}
+    </div>
+    <div class="tekst{to_kol}">{kropp}</div>
     {galleri}
   </article>
 </main>
