@@ -1,7 +1,7 @@
 # oppskrifter.werkland.no
 
 Aron's recipes, at https://oppskrifter.werkland.no. Each recipe has its own page, a QR code and a printable A6 card.
-Guest feedback (quick choices per ingredient, private comments) is planned but not built yet.
+The QR code opens a short taste questionnaire; answers are stored in Cloudflare and only Aron reads the comments.
 
 ## Add or change a recipe
 
@@ -22,9 +22,31 @@ On the recipe page, tapping an ingredient or a step crosses it off while you coo
 
 Folders starting with `_` are not published.
 
+## Taste feedback
+
+The QR code on each card opens `<recipe>/smak/`: one question per item in `spør om:` (default: Søtt, Salt), each with
+"For mye · Mye · Passe · Kjente det ikke", plus an optional comment and name. You can also write `Spør om: søtt, sjokolade`
+as a plain line in the recipe instead of in the header.
+
+- Answers are tied to the recipe's `versjon`, so after a change you get fresh numbers.
+- The recipe page shows the tallies for the current version. Comments and names are only on your private page.
+- Read everything at `<API address>/admin` (log in with any user name and the `ADMIN_PASSORD` password).
+
+### One-time Cloudflare setup
+
+1. Create a free account at https://dash.cloudflare.com/sign-up.
+2. Open **Workers & Pages** once and pick a workers.dev subdomain when asked. Copy the **Account ID** shown there.
+3. **My Profile → API Tokens → Create Token**, use the template **Edit Cloudflare Workers**, add the permission
+   **Account · D1 · Edit**, and create it. Copy the token.
+4. In this repo on GitHub: **Settings → Secrets and variables → Actions → New repository secret**, add
+   `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `ADMIN_PASSORD` (a password you choose for reading answers).
+5. **Actions → Feedback API - deploy to Cloudflare → Run workflow.** The "Deploy" step prints the address,
+   e.g. `https://oppskrifter-api.<subdomain>.workers.dev`.
+6. Put that address in `api.txt` in the repo root and commit. The questionnaire starts sending answers.
+
 ## Print a QR card
 
-Open a recipe, click "Skriv ut kort", and print on A6 (or A4 and cut). The QR code is also at `<recipe>/qr.svg` and `qr.png`.
+Open a recipe, click "QR-kort", and print on A6 (or A4 and cut). The QR code is also at `<recipe>/qr.svg` and `qr.png`.
 
 ## Run locally
 
@@ -35,4 +57,4 @@ Open a recipe, click "Skriv ut kort", and print on A6 (or A4 and cut). The QR co
 ## Status
 
 - Recipe pages, photos, versions, QR codes and print cards: done. Two example recipes to replace.
-- Feedback form and public tallies: waiting on the choice of backend (plan: Cloudflare Worker + D1).
+- Feedback questionnaire, tallies and private answer page: built; needs the one-time Cloudflare setup above.

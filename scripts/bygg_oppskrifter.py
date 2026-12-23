@@ -18,6 +18,7 @@ Needs: markdown, segno, Pillow (and pillow-heif for iPhone pictures).
 import html
 import re
 import shutil
+import json
 import sys
 import unicodedata
 from datetime import date
@@ -58,6 +59,11 @@ def les_oppskrift(fil):
                 k, v = linje.split(":", 1)
                 meta[k.strip().lower()] = v.strip()
         tekst = m.group(2)
+    # Header fields may also be typed as plain lines in the text, e.g. "Spør om: søtt, sjokolade"
+    def hent(treff):
+        meta.setdefault(treff.group(1).lower(), treff.group(2).strip())
+        return ""
+    tekst = re.sub(r"(?im)^\s*(spør om|versjon|porsjoner|tid)\s*:\s*(.+?)\s*$\n?", hent, tekst)
     return meta, tekst
 
 
@@ -85,6 +91,9 @@ def side(tittel, innhold, rot="../", ekstra_head=""):
 </html>
 """
 
+
+VALG = ["For mye", "Mye", "Passe", "Kjente det ikke"]
+STANDARD_SPORSMAL = ["Søtt", "Salt"]
 
 SEKSJONER = {"ingredienser", "ingrediens", "du trenger", "slik gjør du", "fremgangsmåte", "framgangsmåte",
              "tips", "tips og triks", "versjoner", "servering", "pynt"}
@@ -157,7 +166,7 @@ document.querySelectorAll('.del-ingredienser li, .del-du-trenger li, .del-slik-g
 </script>"""
 
 
-def bygg_en(mappe, ut_dir, base_url):
+def bygg_en(mappe, ut_dir, base_url, api=""):
     fil = next(f for f in sorted(mappe.iterdir()) if f.is_file() and f.name.lower() in ("oppskrift.md", "oppskrift.txt"))
     meta, tekst = les_oppskrift(fil)
     if not meta:
@@ -182,8 +191,10 @@ def bygg_en(mappe, ut_dir, base_url):
             continue
         bilder.append(stamme)
 
-    # QR code to the recipe page
-    url = f"{base_url.rstrip('/')}/{navn}/"
+    sporsmal = [q.strip()[:1].upper() + q.strip()[1:] for q in meta.get("spør om", "").split(",") if q.strip()] or STANDARD_SPORSMAL
+
+    # QR code to the taste questionnaire
+    url = f"{base_url.rstrip('/')}/{navn}/smak/"
     qr = segno.make(url, error="m")
     qr.save(mal / "qr.svg", scale=10, border=2, dark="#1d1d1f")
     qr.save(mal / "qr.png", scale=12, border=2)
@@ -223,9 +234,11 @@ def bygg_en(mappe, ut_dir, base_url):
     </div>
     <div class="tekst{to_kol}">{kropp}</div>
     {galleri}
+    {f'<section class="smakstall" data-api="{e(api)}" data-oppskrift="{navn}" data-versjon="{e(versjon)}" hidden></section>' if api else ""}
   </article>
 </main>
-{KRYSS_AV}"""
+{KRYSS_AV}
+{'<script src="../smak.js"></script>' if api else ""}"""
     (mal / "index.html").write_text(side(tittel, innhold), encoding="utf-8")
 
     forsidebilde = f'<img class="kortbilde" src="{bilder[0]}-liten.jpg" alt="">' if bilder else ""
@@ -233,11 +246,36 @@ def bygg_en(mappe, ut_dir, base_url):
   {forsidebilde}
   <h1>{e(tittel)}</h1>
   <img class="qr" src="qr.svg" alt="QR-kode til {e(url)}">
-  <p>Skann for oppskriften</p>
+  <p>Skann og si hva du synes</p>
   <p class="url">{e(url.split('://', 1)[-1])}</p>
 </main>
 <p class="skjul-utskrift"><button onclick="print()">Skriv ut</button> <a href="./">Tilbake</a></p>"""
     (mal / "kort.html").write_text(side(f"Kort: {tittel}", kort, ekstra_head='\n  <link rel="stylesheet" href="../kort.css">'), encoding="utf-8")
+
+    (mal / "smak").mkdir()
+    sporsmal_html = "".join(
+        f'<fieldset class="sporsmal"><legend>{e(q)}</legend><div class="valg">'
+        + "".join(f'<label><input type="radio" name="q{i}" value="{v}"><span>{v}</span></label>' for v in VALG)
+        + "</div></fieldset>" for i, q in enumerate(sporsmal))
+    bilde_smak = f'<img class="smakbilde" src="../{bilder[0]}-liten.jpg" alt="">' if bilder else ""
+    skjema = f"""<main class="wrap smak">
+  {bilde_smak}
+  <p class="overtittel">Hva synes du om</p>
+  <h1>{e(tittel)}</h1>
+  <form id="smak" data-api="{e(api)}" data-oppskrift="{navn}" data-versjon="{e(versjon)}"
+        data-sporsmal="{e(json.dumps(sporsmal, ensure_ascii=False))}">
+    {sporsmal_html}
+    <label class="felt">Kommentar <span>(valgfritt)</span><textarea name="kommentar" rows="3" maxlength="2000"></textarea></label>
+    <label class="felt">Navn <span>(valgfritt)</span><input name="navn" maxlength="80" autocomplete="given-name"></label>
+    <label class="felle" aria-hidden="true">Nettside<input name="nettside" tabindex="-1" autocomplete="off"></label>
+    <button type="submit">Send</button>
+    <p class="status" role="status"></p>
+  </form>
+  <div class="takk" hidden><h2>Takk!</h2><p>Jeg bruker svarene til å gjøre oppskriften bedre.</p></div>
+  <p class="lenke"><a href="../">Se oppskriften</a></p>
+</main>
+<script src="../../smak.js"></script>"""
+    (mal / "smak" / "index.html").write_text(side(f"Hva synes du om {tittel}?", skjema, rot="../../"), encoding="utf-8")
 
     print(f"{mappe.name} -> /{navn}/: {len(bilder)} bilder")
     return {"navn": navn, "tittel": tittel, "fakta": " · ".join(fakta), "bilde": bilder[0] if bilder else ""}
@@ -245,13 +283,17 @@ def bygg_en(mappe, ut_dir, base_url):
 
 def main(kilde_dir, ut_dir, base_url="https://oppskrifter.werkland.no"):
     kilde_dir, ut_dir = Path(kilde_dir), Path(ut_dir)
+    api_fil = kilde_dir.resolve().parent / "api.txt"  # address of the feedback API (the Cloudflare Worker)
+    api = les_tekst(api_fil).strip().rstrip("/") if api_fil.exists() else ""
+    if not api:
+        print("  ! api.txt mangler: spørreskjemaet kan ikke sende svar ennå", file=sys.stderr)
     oppskrifter = []
     for mappe in sorted(p for p in kilde_dir.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
         filer = [f for f in mappe.iterdir() if f.is_file() and f.name.lower() in ("oppskrift.md", "oppskrift.txt")]
         if not filer:
             print(f"  ! {mappe.name}: mangler oppskrift.md, hoppet over", file=sys.stderr)
             continue
-        oppskrifter.append(bygg_en(mappe, ut_dir, base_url))
+        oppskrifter.append(bygg_en(mappe, ut_dir, base_url, api))
     oppskrifter.sort(key=lambda o: o["tittel"].lower())
     kort = "".join(
         f'<li><a href="{o["navn"]}/">'

@@ -1,0 +1,13 @@
+# Cloudflare Worker that stores taste feedback for oppskrifter.werkland.no.
+# Deployed by .github/workflows/worker.yml. database_id comes from the D1 database "oppskrifter"
+# that Aron creates in the Cloudflare dashboard (Storage & Databases -> D1).
+name = "oppskrifter-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "oppskrifter"
+database_id = "SETT-INN-DATABASE-ID"
+migrations_dir = "migrations"

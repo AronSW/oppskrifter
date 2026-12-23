@@ -90,3 +90,46 @@ footer { padding: 3rem 0 2rem; color: var(--muted); font-size: .9rem; }
   .toppbilde img { height: 4cm; }
   body { background: #fff; color: #000; }
 }
+
+/* Taste questionnaire */
+.smak { max-width: 32rem; padding-top: 1.5rem; padding-bottom: 2rem; }
+.smakbilde { width: 100%; height: 9rem; object-fit: cover; border-radius: 12px; display: block; margin-bottom: 1rem; }
+.overtittel { margin: 0; color: var(--muted); }
+.smak h1 { font-size: 2rem; margin-bottom: 1.25rem; }
+.sporsmal { border: 0; padding: 0; margin: 0 0 1.25rem; }
+.sporsmal legend { font-weight: 600; margin-bottom: .4rem; }
+.valg { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; }
+@media (min-width: 30rem) { .valg { grid-template-columns: repeat(4, 1fr); } }
+.valg input { position: absolute; opacity: 0; pointer-events: none; }
+.valg span {
+  display: flex; align-items: center; justify-content: center; text-align: center; min-height: 3rem;
+  padding: .4rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; font-size: .95rem;
+}
+.valg input:checked + span { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; }
+.valg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.felt { display: block; font-weight: 600; margin-bottom: 1rem; }
+.felt span { font-weight: 400; color: var(--muted); }
+.felt textarea, .felt input {
+  display: block; width: 100%; margin-top: .35rem; font: inherit; padding: .6rem .7rem;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--fg);
+}
+.felle { position: absolute; left: -9999px; }
+.smak button {
+  width: 100%; font: inherit; font-weight: 600; padding: .85rem; border: 0; border-radius: 10px;
+  background: var(--accent); color: #fff; cursor: pointer;
+}
+.smak button:disabled { opacity: .5; cursor: default; }
+.status { color: var(--muted); min-height: 1.5rem; }
+.takk { text-align: center; padding: 2rem 0; }
+.lenke { text-align: center; }
+
+/* Tallies on the recipe page */
+.smakstall { margin: 2rem 0; }
+.tallrad { display: grid; grid-template-columns: 7rem 1fr; gap: .75rem; align-items: center; margin: .4rem 0; }
+.tallrad .q { font-weight: 600; }
+.stolpe { display: flex; border-radius: 8px; overflow: hidden; font-size: .78rem; }
+.stolpe span { padding: .3rem .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+.stolpe .v0 { background: #b5482b; }
+.stolpe .v1 { background: #d98a4e; }
+.stolpe .v2 { background: #4e8f5a; }
+.stolpe .v3 { background: #8a8f96; }
