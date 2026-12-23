@@ -270,7 +270,7 @@ def bygg_en(mappe, ut_dir, base_url, api=""):
     <button type="submit">Send</button>
     <p class="status" role="status"></p>
   </form>
-  <div class="takk" hidden><h2>Takk!</h2><p>Jeg bruker svarene til å gjøre oppskriften bedre.</p></div>
+  <div class="takk" hidden><h2>Tusen takk.</h2></div>
   <p class="lenke"><a href="../">Se oppskriften</a></p>
 </main>
 <script src="../../smak.js"></script>"""
