@@ -266,7 +266,6 @@ def bygg_en(mappe, ut_dir, base_url, api=""):
         data-sporsmal="{e(json.dumps(sporsmal, ensure_ascii=False))}">
     {sporsmal_html}
     <label class="felt">Kommentar <span>(valgfritt)</span><textarea name="kommentar" rows="3" maxlength="2000"></textarea></label>
-    <label class="felt">Navn <span>(valgfritt)</span><input name="navn" maxlength="80" autocomplete="given-name"></label>
     <label class="felle" aria-hidden="true">Nettside<input name="nettside" tabindex="-1" autocomplete="off"></label>
     <button type="submit">Send</button>
     <p class="status" role="status"></p>
