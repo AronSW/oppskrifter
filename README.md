@@ -25,11 +25,11 @@ Folders starting with `_` are not published.
 ## Taste feedback
 
 The QR code on each card opens `<recipe>/smak/`: one question per item in `spør om:` (default: Søtt, Salt), each with
-"For mye · Mye · Passe · Kjente det ikke", plus an optional comment and name. You can also write `Spør om: søtt, sjokolade`
+"For mye · Mye · Passe · Kjente det ikke", plus an optional comment. You can also write `Spør om: søtt, sjokolade`
 as a plain line in the recipe instead of in the header.
 
 - Answers are tied to the recipe's `versjon`, so after a change you get fresh numbers.
-- The recipe page shows the tallies for the current version. Comments and names are only on your private page.
+- The recipe page shows the tallies for the current version. Comments are only on your private page.
 - Read everything at `<API address>/admin` (log in with any user name and the `ADMIN_PASSORD` password).
 
 ### One-time Cloudflare setup

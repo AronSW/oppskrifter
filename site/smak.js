@@ -35,7 +35,7 @@
         const r = await fetch(api + "/svar", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ oppskrift, versjon, svar, kommentar, navn: data.get("navn"), nettside: data.get("nettside") }),
+          body: JSON.stringify({ oppskrift, versjon, svar, kommentar, nettside: data.get("nettside") }),
         });
         const res = await r.json();
         if (!r.ok) throw new Error(res.feil || "Feil");
