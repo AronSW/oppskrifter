@@ -5,14 +5,20 @@ Guest feedback (quick choices per ingredient, private comments) is planned but n
 
 ## Add or change a recipe
 
-1. Copy the folder `oppskrifter/_mal/` and give it a short name without spaces, e.g. `oppskrifter/lasagne/`.
-   The folder name becomes the address: oppskrifter.werkland.no/lasagne/.
-2. Fill in `oppskrift.md`: the header between the `---` lines, then the recipe in Markdown.
-3. Drop photos into the same folder (iPhone HEIC works). Name them by date, e.g. `2027-01-10.jpg`, so the newest shows first.
-4. Commit to `main`. The site rebuilds in a minute or two.
+1. On GitHub: **Add file → Create new file**, and name it `oppskrifter/<name>/oppskrift.md`.
+   Any folder name works (spaces and capitals too); the address becomes e.g. oppskrifter.werkland.no/sarah-bernhardt/.
+2. Write the recipe. The top part between the `---` lines is optional (see `oppskrifter/_mal/`).
+   Plain lines are fine:
+   - `Ingredienser`, `Slik gjør du`, `Tips`, `Versjoner` alone on a line become headings.
+   - A short line ending in `:` (e.g. `Mandelbunn:`) becomes a sub-heading.
+   - Short lines become a list; steps numbered `1.`, `2.` become a numbered list.
+   - Long sentences stay as normal text.
+3. Upload photos to the same folder (**Add file → Upload files**). Phone photos work; the newest file name is the main picture.
+4. Commit. The site rebuilds in a minute or two.
 
-When you change a recipe after feedback, raise `versjon:` in the header and add a line under `## Versjoner`.
+When you change a recipe after feedback, raise `versjon:` in the header and add a line under `Versjoner`.
 `spør om:` lists what guests will be asked about once feedback is added.
+On the recipe page, tapping an ingredient or a step crosses it off while you cook.
 
 Folders starting with `_` are not published.
 

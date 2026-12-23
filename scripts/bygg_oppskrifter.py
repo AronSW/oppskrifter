@@ -7,7 +7,8 @@ Usage: python3 scripts/bygg_oppskrifter.py OPPSKRIFTER_DIR OUT_DIR [BASE_URL]
   BASE_URL         address the QR codes point to (default https://oppskrifter.werkland.no)
 
 Each recipe folder holds:
-  oppskrift.md   the recipe: a short header between --- lines, then the text in Markdown
+  oppskrift.md   the recipe: an optional header between --- lines, then the text, either in
+                 Markdown or as plain lines (headings, sub-headings and lists are recognised)
   pictures       .jpg .jpeg .png .webp .heic .heif, any names (resized for the web)
 
 Writes OUT_DIR/index.html and, per recipe, OUT_DIR/<folder>/index.html (the recipe),
@@ -18,6 +19,7 @@ import html
 import re
 import shutil
 import sys
+import unicodedata
 from datetime import date
 from pathlib import Path
 
@@ -84,18 +86,89 @@ def side(tittel, innhold, rot="../", ekstra_head=""):
 """
 
 
+SEKSJONER = {"ingredienser", "ingrediens", "du trenger", "slik gjør du", "fremgangsmåte", "framgangsmåte",
+             "tips", "tips og triks", "versjoner", "servering", "pynt"}
+
+
+def slug(tekst):
+    t = tekst.lower().replace("æ", "ae").replace("ø", "o").replace("å", "a")
+    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-") or "oppskrift"
+
+
+def er_markdown(tekst):
+    return bool(re.search(r"^\s*(#|[-*+] |\d+[.)] )", tekst, re.M))
+
+
+def enkel_til_markdown(tekst):
+    """Turn a recipe typed as plain lines into Markdown.
+
+    "Ingredienser", "Slik gjør du" etc. alone on a line become headings, a short line ending in ":"
+    becomes a subheading ("Mandelbunn:"), runs of short lines become a list, long lines stay text.
+    """
+    ut, liste = [], []
+
+    def tom_liste():
+        if liste:
+            ut.append("\n".join(f"- {l}" for l in liste))
+            liste.clear()
+
+    for linje in (l.strip() for l in tekst.splitlines()):
+        ren = linje.rstrip(":").strip()
+        if not linje:
+            tom_liste()
+        elif ren.lower() in SEKSJONER:
+            tom_liste()
+            ut.append(f"## {ren}")
+        elif linje.endswith(":") and len(linje) <= 40:
+            tom_liste()
+            ut.append(f"### {ren}")
+        elif len(linje) <= 60 and not linje.endswith("."):
+            liste.append(linje)
+        else:
+            tom_liste()
+            ut.append(linje)
+    tom_liste()
+    return "\n\n".join(ut)
+
+
+def del_i_seksjoner(kropp):
+    """Wrap each <h2> and what follows it in <section class="del del-<name>">."""
+    deler = re.split(r"(?=<h2>)", kropp)
+    ut = []
+    for d in deler:
+        m = re.match(r"<h2>(.*?)</h2>", d)
+        if m:
+            ut.append(f'<section class="del del-{slug(html.unescape(re.sub("<[^>]+>", "", m.group(1))))}">{d}</section>')
+        elif d.strip():
+            ut.append(f'<div class="del del-intro">{d}</div>')
+    return "\n".join(ut)
+
+
+KRYSS_AV = """<script>
+// Tap an ingredient or a step to cross it off while cooking.
+document.querySelectorAll('.del-ingredienser li, .del-du-trenger li, .del-slik-gjor-du li, .del-fremgangsmate li, .del-framgangsmate li')
+  .forEach(li => li.addEventListener('click', () => li.classList.toggle('ferdig')));
+</script>"""
+
+
 def bygg_en(mappe, ut_dir, base_url):
-    meta, tekst = les_oppskrift(mappe / "oppskrift.md")
-    navn = mappe.name
-    tittel = meta.get("tittel") or navn.replace("-", " ").capitalize()
+    fil = next(f for f in sorted(mappe.iterdir()) if f.is_file() and f.name.lower() in ("oppskrift.md", "oppskrift.txt"))
+    meta, tekst = les_oppskrift(fil)
+    if not meta:
+        print(f"  ! {mappe.name}: ingen topptekst (--- tittel: ... ---), bruker mappenavnet som tittel", file=sys.stderr)
+    navn = slug(mappe.name)
+    tittel = meta.get("tittel") or mappe.name.replace("-", " ").strip()
     versjon = meta.get("versjon", "1")
     mal = ut_dir / navn
-    mal.mkdir(parents=True, exist_ok=True)
+    if mal.exists():
+        shutil.rmtree(mal)
+    mal.mkdir(parents=True)
 
-    # Pictures, newest file name last in the folder = shown first (name them 2027-01-10 etc.)
+    # Pictures: sorted by file name, newest first (camera names like 20261223_195149.jpg sort by date)
     bilder = []
     for fil in sorted((p for p in mappe.iterdir() if p.suffix.lower() in BILDE), key=lambda p: p.name.lower(), reverse=True):
-        stamme = re.sub(r"[^a-z0-9]+", "-", fil.stem.lower()).strip("-") or "bilde"
+        stamme = slug(fil.stem) if fil.stem else "bilde"
         try:
             lagre_bilde(fil, mal / f"{stamme}.jpg", STOR)
             lagre_bilde(fil, mal / f"{stamme}-liten.jpg", LITEN)
@@ -116,21 +189,29 @@ def bygg_en(mappe, ut_dir, base_url):
         fakta.append(e(p) + (" porsjoner" if p.isdigit() else ""))
     if meta.get("tid"):
         fakta.append(e(meta["tid"]))
-    fakta.append(f"versjon {e(versjon)}")
-    kropp = markdown.markdown(tekst, extensions=["sane_lists"])
+    if "versjon" in meta:
+        fakta.append(f"versjon {e(versjon)}")
+    if not er_markdown(tekst):
+        tekst = enkel_til_markdown(tekst)
+    kropp = del_i_seksjoner(markdown.markdown(tekst, extensions=["sane_lists"]))
+
+    topp = f'<a class="toppbilde" href="{bilder[0]}.jpg"><img src="{bilder[0]}.jpg" alt="{e(tittel)}"></a>' if bilder else ""
     galleri = ""
-    if bilder:
-        galleri = '<div class="galleri">' + "".join(
-            f'<a href="{b}.jpg"><img src="{b}-liten.jpg" alt="{e(tittel)}" loading="lazy"></a>' for b in bilder) + "</div>"
-    innhold = f"""<main class="wrap">
-  <header><a class="brand" href="../">oppskrifter.werkland.no</a><a href="kort.html">Skriv ut kort</a></header>
+    if len(bilder) > 1:
+        galleri = '<h2>Bilder</h2><div class="galleri">' + "".join(
+            f'<a href="{b}.jpg"><img src="{b}-liten.jpg" alt="{e(tittel)}" loading="lazy"></a>' for b in bilder[1:]) + "</div>"
+    piller = "".join(f"<li>{f}</li>" for f in fakta)
+    innhold = f"""<main class="wrap bred">
+  <header><a class="brand" href="../">← Alle oppskrifter</a><a class="knapp" href="kort.html">QR-kort</a></header>
   <article class="oppskrift">
+    {topp}
     <h1>{e(tittel)}</h1>
-    <p class="fakta">{" · ".join(fakta)}</p>
+    {f'<ul class="fakta">{piller}</ul>' if piller else ""}
+    <div class="tekst">{kropp}</div>
     {galleri}
-    {kropp}
   </article>
-</main>"""
+</main>
+{KRYSS_AV}"""
     (mal / "index.html").write_text(side(tittel, innhold), encoding="utf-8")
 
     forsidebilde = f'<img class="kortbilde" src="{bilder[0]}-liten.jpg" alt="">' if bilder else ""
@@ -144,7 +225,7 @@ def bygg_en(mappe, ut_dir, base_url):
 <p class="skjul-utskrift"><button onclick="print()">Skriv ut</button> <a href="./">Tilbake</a></p>"""
     (mal / "kort.html").write_text(side(f"Kort: {tittel}", kort, ekstra_head='\n  <link rel="stylesheet" href="../kort.css">'), encoding="utf-8")
 
-    print(f"{navn}: versjon {versjon}, {len(bilder)} bilder")
+    print(f"{mappe.name} -> /{navn}/: {len(bilder)} bilder")
     return {"navn": navn, "tittel": tittel, "fakta": " · ".join(fakta), "bilde": bilder[0] if bilder else ""}
 
 
@@ -152,26 +233,25 @@ def main(kilde_dir, ut_dir, base_url="https://oppskrifter.werkland.no"):
     kilde_dir, ut_dir = Path(kilde_dir), Path(ut_dir)
     oppskrifter = []
     for mappe in sorted(p for p in kilde_dir.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
-        if not (mappe / "oppskrift.md").exists():
+        filer = [f for f in mappe.iterdir() if f.is_file() and f.name.lower() in ("oppskrift.md", "oppskrift.txt")]
+        if not filer:
             print(f"  ! {mappe.name}: mangler oppskrift.md, hoppet over", file=sys.stderr)
             continue
-        if (ut_dir / mappe.name).exists():
-            shutil.rmtree(ut_dir / mappe.name)
         oppskrifter.append(bygg_en(mappe, ut_dir, base_url))
     oppskrifter.sort(key=lambda o: o["tittel"].lower())
     kort = "".join(
         f'<li><a href="{o["navn"]}/">'
-        + (f'<img src="{o["navn"]}/{o["bilde"]}-liten.jpg" alt="" loading="lazy">' if o["bilde"] else "")
-        + f'<h3>{e(o["tittel"])}</h3><p>{o["fakta"]}</p></a></li>' for o in oppskrifter)
+        + (f'<img src="{o["navn"]}/{o["bilde"]}-liten.jpg" alt="" loading="lazy">' if o["bilde"] else '<div class="ingen-bilde"></div>')
+        + f'<h3>{e(o["tittel"])}</h3>' + (f'<p>{o["fakta"]}</p>' if o["fakta"] else "") + '</a></li>' for o in oppskrifter)
     innhold = f"""<main class="wrap">
   <section class="hero">
-    <h1>Mat</h1>
-    <p class="lead">Oppskriftene mine, justert etter hva dere sier.</p>
+    <h1>Oppskrifter</h1>
+    <p class="lead">Mat jeg lager, justert etter hva dere sier.</p>
   </section>
   <ul class="cards">{kort or "<li><p>Ingen oppskrifter ennå.</p></li>"}</ul>
   <footer>Oppdatert {date.today().isoformat()}</footer>
 </main>"""
-    (ut_dir / "index.html").write_text(side("Mat", innhold, rot=""), encoding="utf-8")
+    (ut_dir / "index.html").write_text(side("Oppskrifter", innhold, rot=""), encoding="utf-8")
 
 
 if __name__ == "__main__":

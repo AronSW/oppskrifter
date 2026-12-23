@@ -5,19 +5,15 @@ tid: 30 min
 versjon: 1
 spør om: salt, krydder
 ---
-Kort om retten. (Kopier denne mappen, gi den et nytt navn, og fyll inn.
-Mapper som starter med _ blir ikke publisert.)
+Kort om retten.
 
-## Ingredienser
+Ingredienser
+1 ting
+2 andre ting
 
-- 1 ting
-- 2 andre ting
-
-## Slik gjør du
-
+Slik gjør du
 1. Første steg.
 2. Neste steg.
 
-## Versjoner
-
-- **v1** (2026-12-23): Første versjon.
+Versjoner
+v1 (2026-12-23): Første versjon.
