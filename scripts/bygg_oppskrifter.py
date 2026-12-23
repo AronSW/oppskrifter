@@ -246,7 +246,7 @@ def bygg_en(mappe, ut_dir, base_url, api=""):
   {forsidebilde}
   <h1>{e(tittel)}</h1>
   <img class="qr" src="qr.svg" alt="QR-kode til {e(url)}">
-  <p>Skann og si hva du synes</p>
+  <p>Tilbakemeldinger</p>
   <p class="url">{e(url.split('://', 1)[-1])}</p>
 </main>
 <p class="skjul-utskrift"><button onclick="print()">Skriv ut</button> <a href="./">Tilbake</a></p>"""
@@ -302,7 +302,6 @@ def main(kilde_dir, ut_dir, base_url="https://oppskrifter.werkland.no"):
     innhold = f"""<main class="wrap">
   <section class="hero">
     <h1>Oppskrifter</h1>
-    <p class="lead">Mat jeg lager, justert etter hva dere sier.</p>
   </section>
   <ul class="cards">{kort or "<li><p>Ingen oppskrifter ennå.</p></li>"}</ul>
   <footer>Oppdatert {date.today().isoformat()}</footer>
