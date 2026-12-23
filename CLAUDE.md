@@ -1,0 +1,15 @@
+# oppskrifter
+
+## Goal
+Aron's recipe site at https://oppskrifter.werkland.no on GitHub Pages. Guests scan a QR code per recipe; later they'll give quick private feedback so Aron can adjust the recipe.
+
+## Context
+- Recipes live in `oppskrifter/<name>/oppskrift.md` (header + Markdown) with photos beside them. Folders starting with `_` are skipped.
+- `scripts/bygg_oppskrifter.py` builds `_site/` (pages, QR codes, A6 cards) in the deploy; it is the one build step. Output is plain static files.
+- `site/` holds the static parts (style.css, kort.css, 404.html, CNAME oppskrifter.werkland.no).
+- Deployed by `.github/workflows/pages.yml` on pushes to `main`.
+- Site text is Norwegian. Keep adding a recipe as easy as copying a folder.
+- Feedback is not built yet: scale "For mye / Mye / Passe / Kjente det ikke" per item in `spør om:`, optional comment, comments private, tallies public, only QR holders. Backend not chosen.
+
+## Conventions
+- No frameworks, trackers or external fonts. Relative links only (QR codes use the full oppskrifter.werkland.no URL).
