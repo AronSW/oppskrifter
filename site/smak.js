@@ -10,10 +10,7 @@
     const takk = document.querySelector(".takk");
     const nokkel = `smak:${oppskrift}:${versjon}`;
     const vis = () => { skjema.hidden = true; takk.hidden = false; };
-    if (localStorage.getItem(nokkel)) {
-      vis();
-      takk.querySelector("p").textContent = "Du har allerede svart på denne versjonen. Takk!";
-    }
+    if (localStorage.getItem(nokkel)) vis();
     if (!api) {
       status.textContent = "Svarene kan ikke sendes ennå.";
       skjema.querySelector("button").disabled = true;
