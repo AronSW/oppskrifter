@@ -1,0 +1,44 @@
+# Builds the recipe pages from oppskrifter/ and deploys them to GitHub Pages.
+name: Website - deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "oppskrifter/**"
+      - "scripts/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build recipe pages from oppskrifter/
+        run: |
+          pip install --quiet markdown segno pillow pillow-heif
+          cp -r site _site
+          python scripts/bygg_oppskrifter.py oppskrifter _site https://oppskrifter.werkland.no
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5

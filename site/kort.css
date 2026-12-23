@@ -1,0 +1,19 @@
+/* Printable A6 card with the recipe's QR code. */
+@page { size: A6; margin: 0; }
+body { background: #ddd; color: #1d1d1f; }
+.kort {
+  width: 105mm; height: 148mm; margin: 1rem auto; padding: 8mm;
+  background: #fff; text-align: center; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3mm;
+}
+.kort h1 { font-size: 20pt; margin: 0; }
+.kort p { margin: 0; font-size: 12pt; }
+.kort .url { color: #5f6368; font-size: 9pt; }
+.kortbilde { width: 100%; height: 38mm; object-fit: cover; border-radius: 3mm; }
+.qr { width: 55mm; height: 55mm; }
+.skjul-utskrift { text-align: center; }
+@media print {
+  body { background: #fff; }
+  .kort { margin: 0; }
+  .skjul-utskrift { display: none; }
+}

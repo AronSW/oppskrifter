@@ -1,0 +1,52 @@
+:root {
+  --bg: #fbfbf9;
+  --fg: #1d1d1f;
+  --muted: #5f6368;
+  --accent: #b5482b;
+  --card: #ffffff;
+  --line: #e5e5e0;
+  --max: 44rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111214;
+    --fg: #ececec;
+    --muted: #a0a4a8;
+    --accent: #f08a6c;
+    --card: #1a1c1f;
+    --line: #2a2d31;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 1.25rem; }
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 1.5rem 0;
+}
+header a { color: var(--muted); text-decoration: none; }
+.brand { font-weight: 600; color: var(--fg); }
+a { color: var(--accent); }
+.hero { padding: 4rem 0 2rem; }
+h1 { font-size: clamp(2rem, 6vw, 2.8rem); line-height: 1.15; margin: 0 0 .5rem; }
+h2 { font-size: 1.25rem; margin: 2rem 0 .5rem; }
+h3 { font-size: 1.05rem; margin: 0 0 .25rem; }
+.lead { font-size: 1.2rem; color: var(--muted); margin: 0; }
+.cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+.cards li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.cards a { display: block; color: inherit; text-decoration: none; padding-bottom: .9rem; }
+.cards img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.cards h3, .cards p { padding: 0 1rem; }
+.cards h3 { margin-top: .8rem; }
+.cards p { margin: 0; color: var(--muted); font-size: .9rem; }
+.fakta { color: var(--muted); margin: 0 0 1.25rem; }
+.galleri { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); margin-bottom: 1rem; }
+.galleri img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
+.oppskrift li { margin: .25rem 0; }
+footer { padding: 3rem 0 2rem; color: var(--muted); font-size: .9rem; }
